@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ingyenes, CV-érő képzések — Cloudus dashboard</title>
+<style>
+  :root{
+    --bg:#0a0e14; --bg2:#0f141c; --card:#141b26; --card2:#1a2330;
+    --line:#222d3d; --txt:#e6edf3; --mut:#8b9bb0; --dim:#5c6b80;
+    --acc:#5eead4; --acc2:#38bdf8; --gold:#fbbf24; --rose:#fb7185;
+    --green:#34d399; --amber:#f59e0b; --slate:#64748b; --violet:#a78bfa;
+    --shadow:0 8px 30px rgba(0,0,0,.4);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,system-ui,sans-serif;
+    background:radial-gradient(1200px 800px at 80% -10%,#13202e 0,var(--bg) 55%),var(--bg);
+    color:var(--txt);line-height:1.5;padding:0 0 80px;-webkit-font-smoothing:antialiased;
+  }
+  header{
+    padding:38px 28px 22px;max-width:1280px;margin:0 auto;
+  }
+  .title{font-size:30px;font-weight:800;letter-spacing:-.5px;display:flex;align-items:center;gap:12px}
+  .title .dot{width:13px;height:13px;border-radius:50%;background:var(--acc);box-shadow:0 0 16px var(--acc)}
+  .sub{color:var(--mut);margin-top:8px;font-size:15px;max-width:760px}
+  .stats{display:flex;gap:22px;margin-top:18px;flex-wrap:wrap}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 16px}
+  .stat b{font-size:22px;color:var(--acc);font-weight:800}
+  .stat span{display:block;color:var(--dim);font-size:12px;text-transform:uppercase;letter-spacing:.6px}
+
+  .controls{max-width:1280px;margin:8px auto 0;padding:0 28px;position:sticky;top:0;z-index:30;
+    background:linear-gradient(var(--bg) 70%,transparent);padding-top:14px;padding-bottom:14px}
+  .search{width:100%;padding:14px 18px;border-radius:14px;border:1px solid var(--line);
+    background:var(--card);color:var(--txt);font-size:16px;outline:none;transition:.2s}
+  .search:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(94,234,212,.12)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .chip{padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);
+    color:var(--mut);font-size:13px;cursor:pointer;transition:.18s;font-weight:600;user-select:none}
+  .chip:hover{border-color:var(--acc2);color:var(--txt)}
+  .chip.on{background:var(--acc);color:#06231f;border-color:var(--acc)}
+  .chip.cost.on{background:var(--acc2);color:#04243a;border-color:var(--acc2)}
+  .row-label{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:1px;
+    margin:14px 0 2px;font-weight:700}
+
+  .legend{max-width:1280px;margin:6px auto 0;padding:0 28px;display:flex;gap:16px;flex-wrap:wrap;
+    color:var(--mut);font-size:12.5px}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .tag{font-size:11px;font-weight:700;padding:3px 9px;border-radius:6px;white-space:nowrap;letter-spacing:.3px}
+  .t-cert{background:rgba(52,211,153,.15);color:var(--green);border:1px solid rgba(52,211,153,.3)}
+  .t-badge{background:rgba(56,189,248,.15);color:var(--acc2);border:1px solid rgba(56,189,248,.3)}
+  .t-jobsim{background:rgba(167,139,250,.15);color:var(--violet);border:1px solid rgba(167,139,250,.3)}
+  .t-audit{background:rgba(245,158,11,.13);color:var(--amber);border:1px solid rgba(245,158,11,.3)}
+  .t-open{background:rgba(100,116,139,.18);color:#9aa9bd;border:1px solid rgba(100,116,139,.35)}
+
+  .grid{max-width:1280px;margin:22px auto 0;padding:0 28px;
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:16px}
+  .card{background:linear-gradient(160deg,var(--card),var(--bg2));border:1px solid var(--line);
+    border-radius:16px;padding:18px 18px 16px;display:flex;flex-direction:column;gap:10px;
+    transition:.18s;position:relative;overflow:hidden}
+  .card:hover{border-color:var(--acc2);transform:translateY(-3px);box-shadow:var(--shadow)}
+  .card .cat-bar{position:absolute;left:0;top:0;bottom:0;width:4px}
+  .c-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+  .c-name{font-size:16.5px;font-weight:700;letter-spacing:-.2px;line-height:1.3}
+  .c-prov{color:var(--mut);font-size:12.5px;margin-top:2px;font-weight:600}
+  .stars{color:var(--gold);font-size:13px;letter-spacing:1px;white-space:nowrap;flex-shrink:0}
+  .stars .off{color:#33405200}
+  .c-tags{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .meta{font-size:11px;color:var(--dim);font-weight:600;background:var(--card2);
+    padding:3px 8px;border-radius:6px;border:1px solid var(--line)}
+  .c-note{color:var(--mut);font-size:13px;line-height:1.5;flex:1}
+  .c-foot{display:flex;justify-content:space-between;align-items:center;margin-top:4px;gap:10px}
+  .c-cat{font-size:11px;color:var(--dim);font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+  .go{background:var(--card2);border:1px solid var(--line);color:var(--acc);text-decoration:none;
+    font-size:13px;font-weight:700;padding:7px 14px;border-radius:9px;transition:.16s;white-space:nowrap}
+  .go:hover{background:var(--acc);color:#06231f;border-color:var(--acc)}
+  .warn{color:var(--gold)}
+  .empty{max-width:1280px;margin:40px auto;padding:0 28px;color:var(--mut);text-align:center;font-size:16px}
+
+  .tips{max-width:1280px;margin:44px auto 0;padding:24px 28px;}
+  .tips-box{background:linear-gradient(160deg,#13202e,var(--bg2));border:1px solid var(--line);
+    border-radius:16px;padding:24px 26px}
+  .tips h2{font-size:18px;margin-bottom:14px;display:flex;align-items:center;gap:10px}
+  .tips ul{list-style:none;display:grid;gap:11px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+  .tips li{color:var(--mut);font-size:14px;padding-left:22px;position:relative;line-height:1.5}
+  .tips li::before{content:"→";position:absolute;left:0;color:var(--acc);font-weight:800}
+  .tips b{color:var(--txt)}
+  footer{max-width:1280px;margin:26px auto 0;padding:0 28px;color:var(--dim);font-size:12.5px;text-align:center}
+  @media(max-width:600px){.grid{grid-template-columns:1fr}.title{font-size:24px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="title"><span class="dot"></span>Ingyenes, önéletrajzba illő képzések</div>
+  <div class="sub">Kurátorált gyűjtemény — IT, AI, kiberbiztonság, felhő, adat, crypto/Web3, tőzsde &amp; pénzügy, gazdaság, marketing, kreatív média &amp; design és cég-brandelt munka-szimulációk. Minden tétel 2026 júniusi státusz szerint ellenőrizve (mi ingyenes, mi ad valódi tanúsítványt).</div>
+  <div class="stats">
+    <div class="stat"><b id="st-total">0</b><span>tétel összesen</span></div>
+    <div class="stat"><b id="st-cert">0</b><span>ingyenes tanúsítvány</span></div>
+    <div class="stat"><b id="st-shown">0</b><span>most látható</span></div>
+  </div>
+</header>
+
+<div class="controls">
+  <input class="search" id="search" placeholder="🔍 Keress kurzusra, kibocsátóra, témára… (pl. python, DaVinci, Canva, generative AI, Harvard)">
+  <div class="row-label">Téma</div>
+  <div class="chips" id="cat-chips"></div>
+  <div class="row-label">Tanúsítvány-típus</div>
+  <div class="chips" id="cost-chips"></div>
+</div>
+
+<div class="legend">
+  <span><i class="tag t-cert">INGYEN CERT</i> valódi, ingyenes (gyakran verifikálható) tanúsítvány</span>
+  <span><i class="tag t-badge">DIGITAL BADGE</i> ingyenes Credly/Skillshop/NFT badge</span>
+  <span><i class="tag t-jobsim">MUNKA-SZIM</i> cég-brandelt szimulációs tanúsítvány</span>
+  <span><i class="tag t-audit">AUDIT</i> tanulás ingyen, papír fizetős / fin. aid</span>
+  <span><i class="tag t-open">NYÍLT</i> ingyenes tananyag, nincs cert (portfólió számít)</span>
+</div>
+
+<div class="grid" id="grid"></div>
+<div class="empty" id="empty" style="display:none">Nincs találat — törölj egy szűrőt vagy módosítsd a keresést.</div>
+
+<div class="tips">
+  <div class="tips-box">
+    <h2>🎯 Hogyan érjen valamit a CV-ben?</h2>
+    <ul>
+      <li><b>Ne gyűjtögess.</b> 20 bevezető cert = töltelék. Válassz <b>2–3 ütős</b> tanúsítványt ami a célállásodhoz illik.</li>
+      <li><b>Mindig adj verifikációs linket</b> (Credly / freeCodeCamp / HubSpot / Skillshop) — a toborzó egy kattintással ellenőrzi.</li>
+      <li><b>Cert + portfólió együtt.</b> A cert mutatja mit tanultál, a GitHub/projekt mutatja mit tudsz építeni. A Web3/dev pályán a portfólió erősebb.</li>
+      <li><b>Forage = cég-brand a CV-ben.</b> „Completed J.P. Morgan / Goldman Sachs virtual experience” — közvetlen brand-asszociáció, toborzók szeretik.</li>
+      <li><b>Bloomberg BMC ingyen az egyetemen.</b> Ha van .edu-d vagy terminál-hozzáférésed, ez a legértékesebb belépő finance-cert — különben fizetős.</li>
+      <li><b>Audit-kurzusoknál</b> (Yale, INSEAD) listázd „Professional Development / Self-Study” alatt, vagy kérj Coursera Financial Aid-et a verifikált certért.</li>
+    </ul>
+  </div>
+</div>
+<footer>Készítette: Cloudus 🌩 · adat ellenőrizve 2026-06 · a státuszok változhatnak — kétségnél a kibocsátó oldalán nézz utána · az „audit” certek fin. aiddel ingyenessé tehetők.</footer>
+
+<script>
+const C={AI:"#5eead4",PROG:"#38bdf8",SEC:"#fb7185",CLOUD:"#a78bfa",DATA:"#34d399",
+  CRYPTO:"#fbbf24",FIN:"#f59e0b",ECON:"#22d3ee",MKT:"#f472b6",JOB:"#c084fc",CREATIVE:"#ec4899",BASE:"#94a3b8",
+  GIS:"#a3e635",CV:"#f43f5e",BIZ:"#fb923c",WEB:"#818cf8"};
+const CATLABEL={AI:"AI & ML",PROG:"Programozás & CS",SEC:"Kiberbiztonság",CLOUD:"Felhő & IT",
+  DATA:"Adat & Analitika",CRYPTO:"Crypto & Web3",FIN:"Pénzügy & Tőzsde",ECON:"Gazdaság",
+  MKT:"Marketing",JOB:"Munka-szimuláció",CREATIVE:"Kreatív média & Design",BASE:"Alapok & Platformok",
+  GIS:"GIS & Térképészet",CV:"Számítógépes látás",BIZ:"Üzlet, piac & kereskedelem",WEB:"Web & app fejlesztés"};
+// cost: cert | badge | jobsim | audit | open
+const D=[
+ // ===== Üzlet, piac & kereskedelem =====
+ {n:"Business Intelligence Certificate",p:"Google (Coursera)",c:"BIZ",k:"audit",lv:"Kezdő–Közép",d:"~3 hó",cv:4,u:"https://www.coursera.org/professional-certificates/google-business-intelligence",note:"SQL, BigQuery, Tableau gyakorlati BI-program. A Google Career Certificates 150+ munkáltatós konzorciumába is bejuttat. Audit ingyen; verifikált certhez Financial Aid."},
+ {n:"Market Research Specialization",p:"UC Davis (Coursera)",c:"BIZ",k:"audit",lv:"Kezdő–Közép",d:"~4 kurzus",cv:3,u:"https://www.coursera.org/specializations/market-research",note:"Teljes piackutatási folyamat: tervezés, fókuszcsoport, kérdőív-tervezés, Qualtrics. Egyetemi háttér. Audit ingyen; cert Financial Aiddel."},
+ {n:"Market Research & Consumer Behavior",p:"IE Business School (Coursera)",c:"BIZ",k:"audit",lv:"Kezdő",d:"~4 hét",cv:3,u:"https://www.coursera.org/learn/market-research-consumer-behavior",note:"Az adatok és a fogyasztói pszichológia összekötése. Rangos üzleti iskola. Audit ingyen; cert Financial Aiddel."},
+ {n:"XM Basecamp (survey & kutatás)",p:"Qualtrics",c:"BIZ",k:"open",lv:"Kezdő–Közép",d:"önálló",cv:4,u:"https://basecamp.qualtrics.com/",note:"A vállalati Experience Management és piackutató-kérdőívek standard eszközének ingyenes képzése (kérdőív-tervezés, CoreXM). Az eszköztudás nagyon keresett. (A hivatalos vizsga fizetős.)"},
+ {n:"Consumer Neuroscience & Neuromarketing",p:"Copenhagen Business School (Coursera)",c:"BIZ",k:"audit",lv:"Kezdő–Közép",d:"~6 hét",cv:3,u:"https://www.coursera.org/learn/neuromarketing",note:"Agyi mechanizmusok, eye-tracking, fiziológiai mérés a fogyasztói döntésben. Niche, de értékes ügynökségeknek/brandstratégáknak. Audit ingyen."},
+ {n:"Customer Analytics",p:"Wharton / UPenn (Coursera)",c:"BIZ",k:"audit",lv:"Közép",d:"~4 hét",cv:4,u:"https://www.coursera.org/learn/wharton-customer-analytics",note:"Leíró/prediktív/preskriptív analitika, ügyfél-életérték (CLV) modellezés. Top üzleti iskola. Audit ingyen; cert Financial Aiddel."},
+ {n:"Questionnaire Design for Surveys",p:"Univ. of Michigan (Coursera)",c:"BIZ",k:"audit",lv:"Közép",d:"~4 hét",cv:3,u:"https://www.coursera.org/learn/questionnaire-design",note:"Tudományos kérdőív-tervezés: hogyan kérdezz torzítás nélkül. Az online adatgyűjtés minőségének alapja. Audit ingyen."},
+ {n:"Inbound Sales Certification",p:"HubSpot Academy",c:"BIZ",k:"cert",lv:"Kezdő–Közép",d:"~3h",cv:3,u:"https://academy.hubspot.com/courses/inbound-sales",note:"Vevő-azonosítás, lead-minősítés, feltáró hívás, személyre szabott prezentáció. 100% ingyenes, megosztható cert. A toborzók keresik a HubSpot-certet."},
+ {n:"Shopify Academy",p:"Shopify",c:"BIZ",k:"open",lv:"Kezdő",d:"önálló",cv:3,u:"https://academy.shopify.com/",note:"Webshop-építés, készlet, POS, többcsatornás kereskedelem. A kurzusok ingyenesek (a Verified Skills badge fizetős). E-commerce ügynökségeknek erős."},
+ {n:"BUS101 — Introduction to Business",p:"Saylor Academy",c:"BIZ",k:"cert",lv:"Kezdő",d:"önálló",cv:3,u:"https://www.saylor.org/courses/bus101/",note:"Vállalati struktúrák, menedzsment, etika, működés átfogó alapozása. 100% ingyenes verifikálható cert (záróvizsga ≥70%), opcionális ACE-kredit."},
+ {n:"Introduction to Financial Accounting",p:"Wharton / UPenn (Coursera)",c:"BIZ",k:"audit",lv:"Kezdő–Közép",d:"~4 hét",cv:4,u:"https://www.coursera.org/learn/wharton-accounting",note:"A pénzügyi kimutatások (mérleg, eredmény, cash-flow) olvasásának arany-standardja (Brian Bushee). Cégműködtetéshez nélkülözhetetlen. Audit ingyen."},
+ {n:"Introduction to Marketing",p:"Wharton / UPenn (Coursera)",c:"BIZ",k:"audit",lv:"Kezdő",d:"~4 hét",cv:4,u:"https://www.coursera.org/learn/wharton-marketing",note:"Branding, vevőközpontúság, go-to-market alapok a világ egyik legjobb üzleti iskolájától. Audit ingyen; cert Financial Aiddel."},
+ {n:"Operations Management",p:"Wharton / UPenn (Coursera)",c:"BIZ",k:"audit",lv:"Közép",d:"~4 hét",cv:3,u:"https://www.coursera.org/learn/wharton-operations",note:"Folyamatelemzés, szűk keresztmetszetek, kapacitástervezés, termelékenység. Működési oldal. Audit ingyen."},
+ {n:"Supply Chain Management (MicroMasters)",p:"MITx (edX)",c:"BIZ",k:"audit",lv:"Közép–Haladó",d:"több kurzus",cv:4,u:"https://www.edx.org/micromasters/mitx-supply-chain-management",note:"Elit, matematikailag igényes program: logisztika, előrejelzés, készletmodell, szállítási hálózatok. A komponensek ingyen auditálhatók."},
+ {n:"Strategic Management",p:"Copenhagen Business School (Coursera)",c:"BIZ",k:"audit",lv:"Közép",d:"~5 hét",cv:3,u:"https://www.coursera.org/learn/strategic-management",note:"Stratégia-formálás, versenyelőny, szervezeti design, végrehajtás globális piacon. Audit ingyen."},
+ {n:"Successful Negotiation",p:"Univ. of Michigan (Coursera)",c:"BIZ",k:"audit",lv:"Kezdő–Közép",d:"~7 hét",cv:4,u:"https://www.coursera.org/learn/negotiation-skills",note:"Az egyik legjobbra értékelt tárgyalási kurzus (George Siedel): tervezés, taktika, szerződés, lezárás. Kereskedői oldalon közvetlenül hasznos. Audit ingyen."},
+ {n:"Pricing Strategy (Darden / BCG)",p:"UVA Darden + BCG (Coursera)",c:"BIZ",k:"audit",lv:"Közép",d:"~több kurzus",cv:3,u:"https://www.coursera.org/specializations/uva-darden-bcg-pricing-strategy",note:"Modern árazás: költség/közgazdaságtan, árrugalmasság, érték-alapú modellek, fizetési hajlandóság (WTP). Audit ingyen."},
+ {n:"Entrepreneurship in Emerging Economies",p:"HarvardX (edX)",c:"BIZ",k:"audit",lv:"Kezdő",d:"~6 hét",cv:3,u:"https://www.edx.org/learn/entrepreneurship/harvard-university-entrepreneurship-in-emerging-economies",note:"Tarun Khanna (HBS): lehetőség-felismerés és megoldás-építés gyorsan növő piacokon. Audit ingyen."},
+
+ // ===== Adatelemzés, online adatgyűjtés & AI-elemzés =====
+ {n:"Web Scraping with BeautifulSoup",p:"Real Python + freeCodeCamp",c:"DATA",k:"open",lv:"Kezdő–Közép",d:"~1–3h",cv:3,u:"https://realpython.com/beautiful-soup-web-scraper-python/",note:"Online adatgyűjtés Pythonban: HTML-struktúra, parsing, kinyerés. A scraping a piackutatás/adatelemzés nyersanyag-forrása. Projekt-alapú."},
+ {n:"Scrapy — production scraping",p:"Scrapy (hivatalos)",c:"DATA",k:"open",lv:"Közép–Haladó",d:"önálló",cv:3,u:"https://docs.scrapy.org/",note:"Nagy léptékű, több-oldalas spiderek, pipeline-ok, bot-védelem kezelése. Komolyabb automatizált adatgyűjtéshez. Portfólió-alapú."},
+ {n:"Octoparse Academy (no-code scraping)",p:"Octoparse",c:"DATA",k:"open",lv:"Kezdő",d:"önálló",cv:2,u:"https://www.octoparse.com/academy",note:"Kód nélküli, vizuális point-and-click adatgyűjtés dinamikus oldalakról. Gyors út kódolás nélkül; ingyenes tananyag + korlátozott free tier."},
+ {n:"Excel Skills for Business",p:"Macquarie University (Coursera)",c:"DATA",k:"audit",lv:"Kezdő–Közép",d:"~4 kurzus",cv:3,u:"https://www.coursera.org/specializations/excel-skills-for-business",note:"Az Excel-analitika arany-standardja: képletek → makrók → dashboardok. Üzleti adatelemzéshez alapkészség. Audit ingyen."},
+ {n:"Introduction to Statistics",p:"Stanford (Coursera)",c:"DATA",k:"audit",lv:"Kezdő–Közép",d:"~6 hét",cv:3,u:"https://www.coursera.org/learn/stanford-statistics",note:"Statisztikai technikák valós adatokon — a megalapozott adatelemzés és fogyasztói minták háttere. Audit ingyen."},
+ {n:"Statistics & Probability",p:"Khan Academy",c:"DATA",k:"open",lv:"Kezdő",d:"önálló",cv:2,u:"https://www.khanacademy.org/math/statistics-probability",note:"Ingyenes, vizuális statisztika-intuíció kódolás nélkül. Jó belépő az adatelemzéshez nulláról."},
+ {n:"Data Engineering & ETL alapok",p:"freeCodeCamp",c:"DATA",k:"open",lv:"Közép",d:"~4–8h",cv:3,u:"https://www.freecodecamp.org/news/tag/data-engineering/",note:"Adatbetöltés REST API-kból, rate-limit, séma-kezelés; ETL Docker + dbt + Airflow + Cron automatizálással. Automatizált adatpipeline-ok."},
+ {n:"AI Fluency — AI-val való munka",p:"Anthropic (Coursera)",c:"DATA",k:"audit",lv:"Kezdő",d:"~rövid",cv:3,u:"https://www.coursera.org/specializations/ai-fluency",note:"Anthropic-fejlesztésű: ember-AI együttműködés, prompt-strukturálás üzleti trendek elemzéséhez és automatikus riportokhoz. AI-alapú adatelemzés gyakorlatban. Audit ingyen."},
+
+ // ===== Web & app fejlesztés + AI-dev =====
+ {n:"Full Stack Open",p:"University of Helsinki",c:"WEB",k:"cert",lv:"Közép",d:"~12+ rész",cv:5,u:"https://fullstackopen.com/en/",note:"Egyetemi szintű, ingyenes full-stack MOOC: React, Redux, Node, Express, MongoDB, GraphQL, TypeScript, Docker, CI/CD. GitHub-beadás, ingyenes cert, opcionális ECTS-kredit. Kiváló a CV-re."},
+ {n:"Learn React (hivatalos)",p:"react.dev",c:"WEB",k:"open",lv:"Kezdő–Közép",d:"önálló",cv:4,u:"https://react.dev/learn",note:"A React 19-re frissített kanonikus tananyag: props, state, hookok, context, Suspense — interaktív sandboxokkal. A legmegbízhatóbb forrás."},
+ {n:"Next.js Learn",p:"Vercel",c:"WEB",k:"open",lv:"Közép",d:"önálló",cv:4,u:"https://nextjs.org/learn",note:"A Vercel hivatalos, lépésről-lépésre kurzusa: App Router, Server Components, streaming, adatbázis-integráció. Modern full-stack web app."},
+ {n:"Learn Web Development",p:"MDN Web Docs",c:"WEB",k:"open",lv:"Kezdő",d:"önálló",cv:4,u:"https://developer.mozilla.org/en-US/docs/Learn",note:"A fejlesztők végső referenciája: szemantikus HTML, modern CSS (Flexbox/Grid), vanilla JS, akadálymentesség, webbiztonság. Az AI-generált kód ellenőrzéséhez is kulcs."},
+ {n:"Learn JavaScript / React (cert)",p:"Scrimba",c:"WEB",k:"cert",lv:"Kezdő–Közép",d:"önálló",cv:3,u:"https://scrimba.com/",note:"Egyedi interaktív scrim-szerkesztő (megállíthatod a videót és szerkeszted az oktató kódját). Legendás JS/React kurzusok, ingyenes teljesítési tanúsítvánnyal."},
+ {n:"Vue.js hivatalos tutorial",p:"Vue.js",c:"WEB",k:"open",lv:"Kezdő–Közép",d:"önálló",cv:3,u:"https://vuejs.org/guide/introduction.html",note:"Interaktív hivatalos Vue 3 útmutató (Options ↔ Composition API valós időben). A legjobb ingyenes belépő a Vue-ökoszisztémába."},
+ {n:"Frontend Masters (free tier)",p:"Frontend Masters",c:"WEB",k:"open",lv:"Kezdő–Közép",d:"önálló",cv:3,u:"https://frontendmasters.com/",note:"Iparági vezetők által tartott, kifényezett kurzusok. Az ingyenes sáv teljes HTML/CSS/JS/Git bootcampeket tartalmaz."},
+ {n:"Back End Development & APIs (cert)",p:"freeCodeCamp",c:"WEB",k:"cert",lv:"Kezdő–Közép",d:"~300h",cv:4,u:"https://www.freecodecamp.org/learn/back-end-development-and-apis/",note:"Szerver-route-ok, middleware, REST API-k Node/Express-ben — gyakorlati, projekt-alapú, ingyenes verifikálható cert. Külön Relational Database (PostgreSQL) cert is van."},
+ {n:"Builders Guide to the AI SDK",p:"Vercel Academy",c:"WEB",k:"open",lv:"Közép",d:"önálló",cv:4,u:"https://vercel.com/academy",note:"AI-alapú fejlesztés: streaming AI-felületek web appban, szöveg/JSON generálás, tool-calling a Vercel AI SDK-val (TS/Next.js). Az AI-app fejlesztés iparági standardja."},
+ {n:"LangChain Academy",p:"LangChain",c:"WEB",k:"open",lv:"Közép–Haladó",d:"önálló",cv:4,u:"https://academy.langchain.com/",note:"Hivatalos, technikai ingyenes kurzusok: LangChain alapok, LangSmith (LLM-hívás debug), LangGraph (ciklikus, állapotos ügynök-hálózatok Python/JS-ben). AI-ügynökök építése."},
+ {n:"AI-app fejlesztés (RAG/MCP/Agents)",p:"DeepLearning.AI",c:"WEB",k:"open",lv:"Közép–Haladó",d:"rövid kurzusok",cv:4,u:"https://www.deeplearning.ai/short-courses/",note:"Ingyenes fejlesztői rövid kurzusok az OpenAI/Anthropic/LangChain/LlamaIndex partnerséggel: MCP, Claude Computer Use, haladó RAG, agentic RAG. Modern AI-alkalmazás-építés."},
+ {n:"Anthropic Academy (dev track)",p:"Anthropic",c:"WEB",k:"cert",lv:"Közép",d:"önálló",cv:4,u:"https://anthropic.skilljar.com/",note:"Anthropic hivatalos ingyenes képzése: Claude prompt engineering, nagy kontextus kezelése, production-ready appok az Anthropic SDK-val. Tanúsítvánnyal."},
+ {n:"GitHub Copilot Fundamentals",p:"Microsoft Learn",c:"WEB",k:"badge",lv:"Kezdő–Közép",d:"~utak",cv:3,u:"https://learn.microsoft.com/training/paths/copilot/",note:"Strukturált hivatalos utak az AI-asszisztált programozáshoz (autocomplete, chat, CLI, prompt-minták VS Code-ban). Ingyenes, badge-elhető."},
+ {n:"MongoDB Node.js Developer Path",p:"MongoDB University",c:"WEB",k:"open",lv:"Közép",d:"önálló",cv:3,u:"https://learn.mongodb.com/",note:"Ingyenes hivatalos tanulási út NoSQL adat + Node/Express web app fejlesztéshez. (A cert-vizsga fizetős, de a GitHub Student Pack-kel ingyenes lehet.)"},
+
+ // ===== Bővítés: Marketing & digitális tartalom =====
+ {n:"Content Marketing Certification",p:"HubSpot Academy",c:"MKT",k:"cert",lv:"Kezdő–Közép",d:"~6h",cv:4,u:"https://academy.hubspot.com",note:"Az iparág legszélesebb körben elismert tartalom-marketing tanúsítványa. 100% ingyenes, verifikálható, megosztható. Sztori-alapú tartalomstratégia, blog, repurposing."},
+ {n:"AI in Marketing Certification",p:"HubSpot Academy",c:"MKT",k:"cert",lv:"Kezdő–Közép",d:"~3h",cv:4,u:"https://academy.hubspot.com",note:"2026-os AI-marketing kurzus: prompt-alapú tartalomkészítés, AI-workflow-k, kampány-insightok. Ingyenes verifikálható cert — a piac most pont ezt keresi."},
+ {n:"Ahrefs Academy (SEO)",p:"Ahrefs",c:"MKT",k:"cert",lv:"Kezdő–Közép",d:"~2h",cv:3,u:"https://ahrefs.com/academy/how-to-use-ahrefs-certification",note:"Ingyenes SEO-tanúsítvány (ingyenes fiókkal). Az egyik vezető SEO-eszköz hivatalos kurzusa — bizonyítja, hogy kezeled a keyword/backlink elemzést."},
+ {n:"Mailchimp Academy",p:"Mailchimp & Co",c:"MKT",k:"badge",lv:"Kezdő",d:"~2–4h",cv:3,u:"https://mailchimp.com/co/",note:"Ingyenes email-marketing badge-ek (Foundations, Automation). Ingyenes Mailchimp-fiók + a Mailchimp & Co közösséghez csatlakozás kell. Freelance/ügynökségi munkához erős."},
+ {n:"TikTok Academy",p:"TikTok",c:"MKT",k:"badge",lv:"Kezdő–Közép",d:"önálló",cv:3,u:"https://academy.tiktok.com/",note:"Rövid-videós hirdetések és kreatívok. A modulok ingyenesek, ingyenes Achievement badge-ekkel. (A hivatalos Media Buying cert proctored, fizetős.) Paid social szerepekhez hasznos."},
+ {n:"Digital Marketing & E-commerce",p:"Google (Coursera)",c:"MKT",k:"audit",lv:"Kezdő",d:"~6 hó",cv:4,u:"https://www.coursera.org/professional-certificates/google-digital-marketing-ecommerce",note:"7 kurzusos belépő-program (SEO, email, e-commerce, analytics). Audit ingyen; a verifikált certhez Coursera-előfizetés vagy ingyenes Financial Aid. Pályakezdő arany-standard."},
+ {n:"Content Writing & Copywriting",p:"Great Learning Academy",c:"MKT",k:"cert",lv:"Kezdő",d:"~3–5h",cv:2,u:"https://www.mygreatlearning.com/academy",note:"Ingyenes copywriting/tartalomírás kurzus ingyenes tanúsítvánnyal. A copywritingben a portfólió a fő érv — ez az alapokat adja meg gyorsan."},
+ {n:"Personal Branding for Career Success",p:"OpenLearn (Open University)",c:"MKT",k:"cert",lv:"Kezdő",d:"~8h",cv:2,u:"https://www.open.edu/openlearn",note:"Ingyenes személyes-márka kurzus ingyenes digitális badge-dzsel. A LinkedIn-profilod és a portfóliód a valódi bizonyíték — ez a keretet adja."},
+ {n:"CXL — Free Lessons",p:"CXL",c:"MKT",k:"open",lv:"Közép–Haladó",d:"válogatott",cv:3,u:"https://cxl.com/",note:"Elit growth/CRO/analytics tartalom — a tech-cégeknél nagyon rangos. A teljes minidegree fizetős, de a válogatott ingyenes leckék és blog magas színvonalúak."},
+
+ // ===== Bővítés: Videó, fotó, hang =====
+ {n:"Premiere Pro — Hivatalos tutorialok",p:"Adobe Learn",c:"CREATIVE",k:"open",lv:"Kezdő–Közép",d:"önálló",cv:3,u:"https://helpx.adobe.com/premiere-pro/tutorials.html",note:"Az ipari standard videóvágó hivatalos, ingyenes lépésről-lépésre útmutatói. Nincs cert (a hivatalos vizsga fizetős) — a portfólió/reel a lényeg."},
+ {n:"CapCut — Creator Guides",p:"CapCut (ByteDance)",c:"CREATIVE",k:"open",lv:"Kezdő",d:"önálló",cv:2,u:"https://www.capcut.com/resource",note:"A legnépszerűbb rövid-videós vágó hivatalos útmutatói. ⚠️ Nincs hivatalos cert — a harmadik feles CapCut-certek nem elismertek. Reel-lel bizonyíts."},
+ {n:"Affinity Photo — Hivatalos tutorialok",p:"Serif / Canva",c:"CREATIVE",k:"open",lv:"Közép",d:"önálló",cv:2,u:"https://affinity.serif.com/tutorials/photo/",note:"Profi képszerkesztő (Photoshop-alternatíva), a designközösségben elismert. Ingyenes hivatalos videó-tutorialok; rétegek, maszkok, retus."},
+ {n:"Music Production Specialization",p:"Berklee College of Music (Coursera)",c:"CREATIVE",k:"audit",lv:"Kezdő–Közép",d:"~4 kurzus",cv:4,u:"https://www.coursera.org/specializations/music-production",note:"A világ talán legrangosabb zenei iskolája. Audit ingyen (videók, anyagok); verifikált certhez Financial Aid. DAW, keverés, hangtervezés."},
+ {n:"Introduction to Image Making",p:"CalArts (Coursera)",c:"CREATIVE",k:"audit",lv:"Kezdő",d:"~5 hét",cv:3,u:"https://www.coursera.org/learn/image-making",note:"A film/művészet legendás iskolája. Kompozíció és vizuális történetmesélés — fotóhoz/videóhoz/grafikához. Audit ingyen; cert Financial Aiddel."},
+
+ // ===== Kreatív média & Design =====
+ {n:"DaVinci Resolve Certification",p:"Blackmagic Design",c:"CREATIVE",k:"cert",lv:"Kezdő–Közép",d:"30–40h + vizsga",cv:5,u:"https://www.blackmagicdesign.com/products/davinciresolve/training",note:"Hivatalos és 100% ingyenes gyártói tananyag (videók, könyvek, projektfájlok) és ingyenes online vizsga. Sikeres vizsga után hivatalos PDF tanúsítványt ad. A videóvágó iparágban rendkívül elismert."},
+ {n:"Canva Design School",p:"Canva",c:"CREATIVE",k:"cert",lv:"Kezdő",d:"2–5h / kurzus",cv:3,u:"https://www.canva.com/designschool/courses/",note:"A Canva hivatalos képzési felülete. Számos kurzusuk (pl. branding, prezentációk) után ingyenes, közvetlenül LinkedIn-re osztható tanúsítványt adnak a záróteszt után."},
+ {n:"Music Production Certificate",p:"MIXXIN Academy & ELEVIN Foundation",c:"CREATIVE",k:"cert",lv:"Kezdő–Közép",d:"245+ videó lecke",cv:4,u:"https://mixxinacademy.com",note:"Teljesen ingyenes zenei produkciós program (Ableton Live alapú, de szoftverfüggetlen alapelvekkel) az ELEVIN Alapítvány támogatásával, ingyenes tanúsítvánnyal."},
+ {n:"Photography Basics and Beyond",p:"Michigan State University (Coursera)",c:"CREATIVE",k:"audit",lv:"Kezdő",d:"~6 hónap",cv:4,u:"https://www.coursera.org/specializations/photography-basics",note:"A fotózás alapjai és gyakorlata okostelefontól a DSLR-ig. Ingyen auditálható (elérhető a tananyag), a hivatalos tanúsítványért igényelj ingyenes Coursera Financial Aid-et."},
+ {n:"Exposing Digital Photography",p:"Harvard University (YouTube)",c:"CREATIVE",k:"open",lv:"Kezdő–Közép",d:"12 lecke",cv:4,u:"https://www.youtube.com/playlist?list=PL28E14E24C8330B58",note:"A legendás Harvard Extension School kurzus anyaga Dan Armendariz előadásában. Ingyen megtekinthető, nagyon mély elméleti és gyakorlati alapokat ad, de hivatalos cert ma már nem jár hozzá."},
+ {n:"Sundance Co//ab Courses",p:"Sundance Institute",c:"CREATIVE",k:"open",lv:"Kezdő–Közép",d:"változó",cv:4,u:"https://collab.sundance.org",note:"A Sundance Filmfesztivál mögötti intézet ingyenes kurzusai, webináriumai és anyagai független filmkészítőknek és forgatókönyvíróknak. Kiváló szakmai közösség."},
+ {n:"Runway Academy",p:"Runway",c:"CREATIVE",k:"open",lv:"Kezdő",d:"pár óra",cv:3,u:"https://academy.runwayml.com",note:"Hivatalos Runway videós tananyagok a generatív AI videókészítés és vágás elsajátításához. Nincs papír, de a legmodernebb AI-videós technikákat mutatja be."},
+ {n:"Adobe Digital Academy & Firefly",p:"Adobe",c:"CREATIVE",k:"badge",lv:"Kezdő",d:"önálló tempó",cv:3,u:"https://www.adobe.com/digital-academy",note:"Az Adobe saját képzési kezdeményezése. Ingyenes kurzusok a generatív AI (Adobe Firefly, Photoshop AI) kreatív használatáról digitális jelvényekkel (badges)."},
+ {n:"ElevenLabs Docs & Academy",p:"ElevenLabs",c:"CREATIVE",k:"open",lv:"Kezdő",d:"pár óra",cv:3,u:"https://docs.elevenlabs.io",note:"Hivatalos leírások és útmutatók a vezető AI hanggeneráló platform használatához (szövegfelolvasás, hangklónozás, hangeffektek)."},
+ {n:"Descript Learn",p:"Descript",c:"CREATIVE",k:"open",lv:"Kezdő",d:"pár óra",cv:3,u:"https://www.descript.com/learn",note:"Hivatalos útmutatók és videók a szövegalapú videó- és hangszerkesztéshez (Studio Sound, töltelékszavak automatikus törlése)."},
+ {n:"Suno Docs & Prompts",p:"Suno AI",c:"CREATIVE",k:"open",lv:"Kezdő",d:"1–2 óra",cv:2,u:"https://suno.com/docs",note:"Hivatalos dokumentáció és promptolási útmutató a legnépszerűbb AI zene- és dalszöveg-generátorhoz."},
+ {n:"GIMP & Photopea tutorials",p:"GIMP.org / Davies Media Design",c:"CREATIVE",k:"open",lv:"Kezdő–Közép",d:"változó",cv:3,u:"https://www.gimp.org/tutorials/",note:"A GIMP és Photopea (Photoshop-alternatíva) használatához ajánlott hivatalos és közösségi oktatóanyagok. Nyílt képzések tanúsítvány nélkül, de portfólióépítéshez kiválóak."},
+ {n:"Introduction to Podcasting",p:"Alison",c:"CREATIVE",k:"audit",lv:"Kezdő",d:"2–3 óra",cv:3,u:"https://alison.com/course/introduction-to-podcasting",note:"A podcastek készítésének alapjai (felvétel, Audacity hangszerkesztés, terjesztés). A tanulás ingyenes, a certifikát letöltése fizetős (de ingyenes Learner Record elérhető)."},
+
+ // ===== AI & ML =====
+ {n:"Elements of AI",p:"Univ. of Helsinki + MinnaLearn",c:"AI",k:"cert",lv:"Kezdő",d:"~6 hét",cv:4,u:"https://www.elementsofai.com",note:"Ingyenes tanúsítvány, kódolás nélkül. AI-írástudás — kiváló nem-technikai szerepekhez (PM, designer, marketing). EU-szerte elismert."},
+ {n:"Anthropic Academy",p:"Anthropic (Skilljar)",c:"AI",k:"cert",lv:"Kezdő–Közép",d:"önálló",cv:5,u:"https://anthropic.skilljar.com",note:"Hivatalos Claude prompt engineering és API képzés. Ingyenes tanúsítvánnyal (Skilljar). XML tagek, chain-of-thought és context engineering."},
+ {n:"Claude Prompting Tutorial",p:"Anthropic (GitHub)",c:"AI",k:"open",lv:"Kezdő–Haladó",d:"9 fejezet",cv:4,u:"https://github.com/anthropics/prompt-eng-interactive-tutorial",note:"Interaktív Jupyter notebookos kurzus az Anthropic-tól. Nincs cert, de a legjobb gyakorlati prompt engineering útmutató."},
+ {n:"OpenAI Academy",p:"OpenAI",c:"AI",k:"open",lv:"Kezdő–Haladó",d:"önálló",cv:4,u:"https://academy.openai.com",note:"Hivatalos OpenAI workshopok és videók. A tananyag ingyenes; a certifikáció jelenleg korlátozott partneri/edu programokban érhető el."},
+ {n:"Google AI Essentials",p:"Google (Coursera)",c:"AI",k:"audit",lv:"Kezdő",d:"~10h",cv:4,u:"https://www.coursera.org/professional-certificates/google-ai-essentials",note:"AI alapismeretek és gyakorlati használat (produktivitás). Ingyen auditálható; cert fizetős vagy Coursera Financial Aiddel szerezhető meg."},
+ {n:"Google Prompting Essentials",p:"Google (Coursera)",c:"AI",k:"audit",lv:"Kezdő",d:"~10h",cv:4,u:"https://www.coursera.org/professional-certificates/google-prompting-essentials",note:"Hivatalos Google kurzus a hatékony promptíráshoz (Gemini fókusz). Ingyen auditálható; cert fizetős vagy Financial Aid."},
+ {n:"AI for Beginners",p:"Microsoft (GitHub)",c:"AI",k:"open",lv:"Közép",d:"12 hét",cv:5,u:"https://github.com/microsoft/AI-For-Beginners",note:"Microsoft 12 hetes, 24 leckés nyílt egyetemi szintű bevezetője a neurális hálózatokba és a Deep Learningbe (PyTorch/TensorFlow). Ingyenes, nyílt, nincs cert."},
+ {n:"AI Agents Course",p:"Hugging Face",c:"AI",k:"cert",lv:"Közép–Haladó",d:"önálló",cv:5,u:"https://huggingface.co/learn/agents-course",note:"Gyakorlati AI ágens fejlesztő kurzus (smolagents, LangGraph, LlamaIndex). Ingyenes verifikálható tanúsítvány ágens beküldésével a Hubra."},
+ {n:"LLM University",p:"Cohere",c:"AI",k:"open",lv:"Közép–Haladó",d:"önálló",cv:4,u:"https://cohere.com/university",note:"Kiváló strukturált technikai anyagok: semantic search, RAG, prompt engineering és model fine-tuning Pythonban. Ingyenes tananyag, nincs cert."},
+ {n:"RAG for Production",p:"Activeloop",c:"AI",k:"cert",lv:"Közép–Haladó",d:"43 lecke",cv:4,u:"https://learn.activeloop.ai/courses/rag",note:"RAG és GenAI alkalmazások építése LangChain, LlamaIndex és Vector DB-k segítségével. Ingyenesen elvégezhető, verifikálható tanúsítvánnyal."},
+ {n:"Hugging Face — Learn",p:"Hugging Face",c:"AI",k:"cert",lv:"Közép",d:"több kurzus",cv:5,u:"https://huggingface.co/learn",note:"NLP / Deep RL / AI Agents / Diffusion. Gyakorlati: modellt tréningelsz és pusholsz a Hubra, automatikus értékelés. Ipari standard az ML-ben."},
+ {n:"Kaggle Learn",p:"Google / Kaggle",c:"AI",k:"cert",lv:"Kezdő–Közép",d:"3–8h / kurzus",cv:3,u:"https://www.kaggle.com/learn",note:"Python, ML, Deep Learning, SQL micro-kurzusok. URL-en verifikálható cert. Konkrét könyvtár-tudás bizonyítása (Pandas, scikit-learn)."},
+ {n:"Generative AI — Skill Boost",p:"Google Cloud",c:"AI",k:"badge",lv:"Kezdő",d:"rövid utak",cv:4,u:"https://www.cloudskillsboost.google",note:"Intro to GenAI / LLMs tanulási utak ingyen, hivatalos verifikálható Skill Badge-ekkel. (A Coursera-verzió fizetős — a natív platform badge ingyen.)"},
+ {n:"CS50's Intro to AI with Python",p:"Harvard",c:"AI",k:"audit",lv:"Közép",d:"~10 hét",cv:4,u:"https://cs50.harvard.edu/ai",note:"Keresés, optimalizáció, ML, neurális hálók Pythonban. Tanulás ingyen; Harvard-cert a hivatalos portálon át."},
+ {n:"Practical Deep Learning",p:"fast.ai",c:"AI",k:"open",lv:"Közép",d:"~7 lecke",cv:4,u:"https://course.fast.ai",note:"Világszínvonalú, top-down deep learning. Nincs cert — GitHub/Kaggle portfólióval mutasd meg. Sok ML-mérnök innen indult."},
+ {n:"DeepLearning.AI Short Courses",p:"DeepLearning.AI",c:"AI",k:"open",lv:"Kezdő–Közép",d:"1–2h / db",cv:3,u:"https://learn.deeplearning.ai",note:"Andrew Ng műhelye. A rövid kurzusok ingyenesek, megosztható „Accomplishment” linkkel (nem proctored cert)."},
+ {n:"AI literacy & Azure AI",p:"Microsoft Learn",c:"AI",k:"badge",lv:"Kezdő",d:"utak",cv:3,u:"https://learn.microsoft.com/training",note:"AI-900 felkészítő utak ingyen; az Applied Skills lab-credentialek ingyenesek és LinkedIn-en verifikálhatók."},
+ {n:"AI Fundamentals",p:"IBM SkillsBuild",c:"AI",k:"cert",lv:"Kezdő",d:"~10h",cv:3,u:"https://skillsbuild.org",note:"Ingyenes IBM badge-ek AI/data témában. Belépő-szintű, vállalati márkanévvel."},
+
+ // ===== Programozás & CS =====
+ {n:"CS50x — Intro to Computer Science",p:"Harvard",c:"PROG",k:"cert",lv:"Kezdő–Közép",d:"~10–12 hét",cv:5,u:"https://cs50.harvard.edu/x",note:"A bevezető CS aranystandardja (C, Python, SQL, JS). ⚠️ NE fizess az edX certért — a feladatok beadásával a hivatalos portálon INGYENES Harvard-certet kapsz."},
+ {n:"freeCodeCamp",p:"freeCodeCamp (non-profit)",c:"PROG",k:"cert",lv:"Kezdő–Közép",d:"~300h / út",cv:4,u:"https://www.freecodecamp.org",note:"Responsive Web Design, JS Algorithms, Data Analysis (Python), ML stb. Projekt-alapú, permanens verifikációs URL. Webfejlesztésben erősen elismert."},
+ {n:"CS50P — Intro to Python",p:"Harvard",c:"PROG",k:"cert",lv:"Kezdő",d:"~10 hét",cv:4,u:"https://cs50.harvard.edu/python",note:"Tiszta Python-bevezető a CS50 csapatától. Ingyenes Harvard-cert a portálon át."},
+ {n:"CS50 Web (Python + JS)",p:"Harvard",c:"PROG",k:"audit",lv:"Közép",d:"~12 hét",cv:4,u:"https://cs50.harvard.edu/web",note:"Django, JS, ORM, SQL, deployment. Tanulás ingyen; cert a portálon át."},
+ {n:"The Odin Project",p:"The Odin Project",c:"PROG",k:"open",lv:"Közép",d:"hosszú",cv:3,u:"https://www.theodinproject.com",note:"Teljes full-stack út (Ruby vagy JS). Nincs cert, de a végén kész portfóliód van — ami többet ér."},
+ {n:"Python Essentials 1 & 2",p:"Cisco (Skills for All)",c:"PROG",k:"badge",lv:"Kezdő",d:"~70h",cv:3,u:"https://skillsforall.com",note:"PCEP felkészítő. Ingyenes Credly badge, amit a munkáltatók verifikálnak."},
+ {n:"Intro to Linux (LFS101)",p:"The Linux Foundation",c:"PROG",k:"audit",lv:"Kezdő",d:"~14h",cv:3,u:"https://training.linuxfoundation.org",note:"A Linux Foundation hivatalos bevezetője, edX-en ingyen auditálható. Erős IT/devops alap."},
+ {n:"HackerRank Skills Certification",p:"HackerRank",c:"PROG",k:"cert",lv:"Kezdő–Közép",d:"60–90 perc",cv:3,u:"https://www.hackerrank.com/skills-verification",note:"Problem Solving, SQL, Python, Java, React tesztek. Sikeres vizsga → verifikált badge a publikus profilodon, megosztható linkkel."},
+ {n:"Saylor — Computer Science programok",p:"Saylor Academy",c:"PROG",k:"cert",lv:"Kezdő–Közép",d:"önálló tempó",cv:3,u:"https://www.saylor.org",note:"Ingyenes verifikálható cert (Accredible). Opcionálisan $5 proctoring díjjal ACE-ajánlott egyetemi kreditté alakítható."},
+ {n:"MIT OpenCourseWare",p:"MIT",c:"PROG",k:"open",lv:"minden",d:"önálló",cv:3,u:"https://ocw.mit.edu",note:"Teljes MIT-kurzusok (előadások, jegyzetek, feladatok). Nincs cert — tiszta tudás. Verifikált certhez MITx (fizetős)."},
+
+ // ===== Kiberbiztonság =====
+ {n:"Certified in Cybersecurity (CC)",p:"ISC2",c:"SEC",k:"audit",lv:"Kezdő",d:"~15h + vizsga",cv:5,u:"https://www.isc2.org/certifications/cc",note:"⚠️ Valódi iparági belépő-certifikáció. A „One Million Certified” ingyenes program lezárult (2026-05-20); a vizsga most $199. Régi voucherrel dec 31-ig ingyen."},
+ {n:"Intro to Cybersecurity / Ethical Hacker",p:"Cisco (Skills for All)",c:"SEC",k:"badge",lv:"Kezdő",d:"~30h",cv:3,u:"https://skillsforall.com",note:"Ingyenes Cisco kurzusok + Credly badge. Belépő IT/SOC szerepekhez jó alapozás."},
+ {n:"Google Cybersecurity Certificate",p:"Google (Coursera)",c:"SEC",k:"audit",lv:"Kezdő",d:"~6 hó",cv:4,u:"https://www.coursera.org/professional-certificates/google-cybersecurity",note:"Komplett belépő-program (Linux, SIEM, Python, IDS). Audit ingyen; verifikált certhez Coursera-előfizetés vagy Financial Aid."},
+ {n:"Certified Fundamentals (Cybersecurity)",p:"Fortinet Training",c:"SEC",k:"cert",lv:"Kezdő",d:"önálló",cv:3,u:"https://training.fortinet.com",note:"Ingyenes Fortinet NSE alapszint, hálózatbiztonsági fókusszal. Vendor-elismert badge."},
+ {n:"TryHackMe",p:"TryHackMe",c:"SEC",k:"open",lv:"Kezdő–Közép",d:"folyamatos",cv:3,u:"https://tryhackme.com",note:"Gyakorlati hands-on labok (offenzív + defenzív). Az ingyenes sáv bőséges; a profil + badge-ek a portfóliód. Pentest-pálya kapuja."},
+ {n:"Security, Compliance & Identity (SC-900)",p:"Microsoft Learn",c:"SEC",k:"audit",lv:"Kezdő",d:"utak",cv:3,u:"https://learn.microsoft.com/training",note:"Ingyenes felkészítő út a Microsoft biztonsági alapokhoz; a hivatalos vizsga fizetős."},
+
+ // ===== Felhő & IT =====
+ {n:"AWS Skill Builder (free tier)",p:"Amazon Web Services",c:"CLOUD",k:"badge",lv:"Kezdő",d:"utak",cv:4,u:"https://skillbuilder.aws",note:"Ingyenes digitális kurzusok; ≥80%-os tudás-assessment után Credly-n verifikálható Knowledge Badge. (A proctored AWS cert fizetős.)"},
+ {n:"Microsoft Applied Skills",p:"Microsoft Learn",c:"CLOUD",k:"cert",lv:"Közép",d:"lab-vizsga",cv:4,u:"https://learn.microsoft.com/credentials/applied-skills",note:"100% ingyenes, lab-alapú assessmentek (pl. Azure AI/biztonság konfigurálás). Hivatalos, LinkedIn-en megosztható credential."},
+ {n:"Azure Fundamentals (AZ-900) út",p:"Microsoft Learn",c:"CLOUD",k:"audit",lv:"Kezdő",d:"~10h",cv:3,u:"https://learn.microsoft.com/training/courses/az-900t00",note:"Ingyenes tanulási út a felhő-alapokhoz; a hivatalos AZ-900 vizsga fizetős, de a tudás CV-ben is jól mutat."},
+ {n:"Google Cloud Skills Boost",p:"Google Cloud",c:"CLOUD",k:"badge",lv:"Kezdő–Közép",d:"utak",cv:4,u:"https://www.cloudskillsboost.google",note:"Ingyenes labok + verifikálható Skill Badge-ek (havi ingyen kreditkeret). Erős felhő-portfólió alap."},
+ {n:"Trailhead — Superbadges",p:"Salesforce",c:"CLOUD",k:"cert",lv:"Közép",d:"szcenárió-alapú",cv:4,u:"https://trailhead.salesforce.com",note:"100% ingyenes, gyakorlati üzleti esetek élő sandboxban. A Salesforce-ökoszisztémában junior admin/analyst szerepekhez erősen elismert."},
+ {n:"MongoDB University",p:"MongoDB",c:"CLOUD",k:"cert",lv:"Kezdő–Közép",d:"önálló",cv:3,u:"https://learn.mongodb.com",note:"Ingyenes kurzusok + Associate Developer/DBA tanulási utak. NoSQL adatbázis-tudás vendor-certtel."},
+ {n:"OCI Foundations",p:"Oracle University",c:"CLOUD",k:"cert",lv:"Kezdő",d:"~10h",cv:3,u:"https://education.oracle.com",note:"Oracle Cloud Infrastructure alapok — időszakosan ingyenes tanúsító vizsgával (figyeld az akciókat)."},
+
+ // ===== Adat & Analitika =====
+ {n:"Google Analytics (GA4) Certification",p:"Google Skillshop",c:"DATA",k:"cert",lv:"Kezdő",d:"~75 perc vizsga",cv:4,u:"https://skillshop.exceedlms.com",note:"Hivatalos, 100% ingyenes cert. Felkészítő + vizsga díjtalan; Skillshopon verifikálható, 12 hónapig érvényes (ingyenes megújítás)."},
+ {n:"Google Data Analytics Certificate",p:"Google (Coursera)",c:"DATA",k:"audit",lv:"Kezdő",d:"~6 hó",cv:4,u:"https://www.coursera.org/professional-certificates/google-data-analytics",note:"Komplett belépő-program (spreadsheets, SQL, R, Tableau). Audit ingyen; verifikált certhez Financial Aid igényelhető."},
+ {n:"Kaggle — SQL / Pandas / Data Viz",p:"Google / Kaggle",c:"DATA",k:"cert",lv:"Kezdő",d:"3–6h / db",cv:3,u:"https://www.kaggle.com/learn",note:"Rövid, ingyenes, URL-verifikált certek konkrét adat-skillekhez. Listázd „Technical Skills” alatt."},
+ {n:"Power BI Data Analyst (PL-300) út",p:"Microsoft Learn",c:"DATA",k:"audit",lv:"Kezdő–Közép",d:"utak",cv:3,u:"https://learn.microsoft.com/training",note:"Ingyenes felkészítő út a vezető BI-eszközhöz; hivatalos vizsga fizetős, de a Power BI tudás keresett."},
+ {n:"Databases: Relational & SQL",p:"Stanford Online (edX)",c:"DATA",k:"audit",lv:"Közép",d:"~5 hét",cv:3,u:"https://www.edx.org/school/stanfordonline",note:"Jennifer Widom klasszikusa. Audit ingyen; mély SQL/adatmodell alapok."},
+ {n:"SQL Tutorial (gyakorlati)",p:"Mode",c:"DATA",k:"open",lv:"Kezdő",d:"önálló",cv:2,u:"https://mode.com/sql-tutorial",note:"Böngészőben futtatható, valós adatokon. Gyors, ingyenes SQL-rutin — nincs cert, de jó skill-builder."},
+ {n:"IBM Data Science",p:"IBM (Coursera)",c:"DATA",k:"audit",lv:"Kezdő",d:"~4 hó",cv:3,u:"https://www.coursera.org/professional-certificates/ibm-data-science",note:"Python, SQL, ML projekt-alapon. Audit ingyen; cert Financial Aiddel."},
+
+ // ===== Crypto & Web3 =====
+ {n:"Mastering Web3 (Intro track)",p:"Univ. of Nicosia (IFF)",c:"CRYPTO",k:"cert",lv:"Kezdő",d:"8 hét",cv:4,u:"https://www.unic.ac.cy/iff/education-and-training/",note:"A világ első kripto-egyetemének ingyenes 8 hetes sávja PDF-certtel. Blockchain, Bitcoin, Ethereum, DeFi. (Haladó 12 hetes: €199.)"},
+ {n:"Intro to Digital Currencies",p:"Univ. of Nicosia (IFF)",c:"CRYPTO",k:"cert",lv:"Kezdő",d:"~12 hét",cv:3,u:"https://www.unic.ac.cy/iff/education-and-training/",note:"Az eredeti, úttörő ingyenes kripto-MOOC (2014 óta). Akadémiai, alapos áttekintés."},
+ {n:"Cyfrin Updraft — Solidity & Security",p:"Cyfrin",c:"CRYPTO",k:"open",lv:"Közép–Haladó",d:"önálló",cv:5,u:"https://updraft.cyfrin.io",note:"Az ipar kedvence smart-contract fejlesztéshez/auditáláshoz (Foundry). Tanulás teljesen ingyen; valós projekt + hackathon = legmagasabb CV-súly. (A proctored exam fizetős, gyakran ösztöndíjjal.)"},
+ {n:"Alchemy University — Ethereum Dev",p:"Alchemy",c:"CRYPTO",k:"badge",lv:"Közép",d:"bootcamp",cv:4,u:"https://university.alchemy.com",note:"100% ingyenes Solidity/JS/Ethereum bootcamp on-chain NFT badge-ekkel. Az Alchemy top Web3-infrastruktúra brand — protokoll-csapatok elismerik."},
+ {n:"Blockchain Revolution Specialization",p:"INSEAD (Coursera)",c:"CRYPTO",k:"audit",lv:"Kezdő",d:"~4 kurzus",cv:4,u:"https://www.coursera.org",note:"Top üzleti iskola, üzleti/stratégiai blockchain-nézőpont. Audit ingyen; verifikált certhez Financial Aid."},
+ {n:"LearnWeb3 / Ethereum.org",p:"LearnWeb3 DAO",c:"CRYPTO",k:"open",lv:"Közép",d:"önálló",cv:3,u:"https://learnweb3.io",note:"Ingyenes, közösségi developer-utak (Freshman→Senior). Projekt-portfólió-alapú haladás."},
+ {n:"Bitcoin & Cryptocurrency Technologies",p:"Princeton (Coursera)",c:"CRYPTO",k:"audit",lv:"Közép",d:"~11 hét",cv:3,u:"https://www.coursera.org/learn/cryptocurrency",note:"A kripto technikai alapjainak klasszikus egyetemi kurzusa. Audit ingyen."},
+ {n:"Binance Academy",p:"Binance",c:"CRYPTO",k:"open",lv:"Kezdő",d:"önálló",cv:2,u:"https://academy.binance.com",note:"Ingyenes, jól strukturált tananyag (alapok→DeFi). Nincs formális cert, de gyors megalapozás."},
+
+ // ===== Pénzügy & Tőzsde =====
+ {n:"Financial Markets (Robert Shiller)",p:"Yale (Coursera / Open Yale)",c:"FIN",k:"audit",lv:"Kezdő–Közép",d:"~7 hét",cv:4,u:"https://oyc.yale.edu/economics/econ-252",note:"Nobel-díjas professzor. Az Open Yale-en teljesen ingyen (videók, cert nélkül); Coursera-n audit + opcionális verifikált cert. Akadémiai presztízs a CV-ben."},
+ {n:"Varsity — Tőzsde A–Z",p:"Zerodha",c:"FIN",k:"open",lv:"Kezdő–Közép",d:"önálló",cv:3,u:"https://zerodha.com/varsity",note:"Az egyik legjobb ingyenes tőzsde-tananyag (alapok, technikai/fundamentális elemzés, opciók). A „Varsity Certified” vizsga olcsó (~₹250); a tudás a fő érték."},
+ {n:"Traders' Academy",p:"Interactive Brokers",c:"FIN",k:"open",lv:"Kezdő–Közép",d:"önálló",cv:3,u:"https://www.interactivebrokers.com/campus",note:"Ingyenes, intézményi színvonalú kurzusok (order típusok, opciók, kockázat). Nincs cert — listázd „Technical Skills: TWS” alatt."},
+ {n:"Bloomberg Market Concepts (BMC)",p:"Bloomberg for Education",c:"FIN",k:"audit",lv:"Kezdő–Közép",d:"~8–12h",cv:5,u:"https://portal.bloombergforeducation.com",note:"⚠️ A legértékesebb belépő-finance cert (IB / S&T / asset mgmt). Csak egyetemi licenccel vagy terminálon (BMC&lt;GO&gt;) INGYENES — különben $149+. Ha van .edu-d, csináld meg."},
+ {n:"Principles of Finance",p:"Saylor Academy",c:"FIN",k:"cert",lv:"Kezdő–Közép",d:"önálló",cv:3,u:"https://www.saylor.org",note:"Ingyenes verifikálható cert; opcionális $5 ACE-kredit. Strukturált vállalati pénzügy alapok."},
+ {n:"CFI — Free Previews",p:"Corporate Finance Institute",c:"FIN",k:"open",lv:"Kezdő",d:"válogatott",cv:2,u:"https://corporatefinanceinstitute.com",note:"2026-ban már csak ingyenes előnézet (a teljes FMVA fizetős). Az FMVA-márka nagyon elismert — de a free preview önmagában keveset ér a CV-ben."},
+ {n:"Options Education",p:"OIC (Options Industry Council)",c:"FIN",k:"open",lv:"Kezdő–Közép",d:"önálló",cv:2,u:"https://www.optionseducation.org",note:"Ingyenes, semleges opció-oktatás (alapok→stratégiák). Webinárok + kalkulátorok."},
+ {n:"Finance & Capital Markets",p:"Khan Academy",c:"FIN",k:"open",lv:"Kezdő",d:"önálló",cv:2,u:"https://www.khanacademy.org/economics-finance-domain/core-finance",note:"Ingyenes, vizuális alapozás (kamat, részvény, kötvény, derivatívák). Jó kezdőpont nulláról."},
+
+ // ===== Gazdaság =====
+ {n:"MRUniversity — Közgazdaságtan",p:"Marginal Revolution University",c:"ECON",k:"open",lv:"Kezdő–Közép",d:"önálló",cv:2,u:"https://mru.org",note:"Tyler Cowen & Alex Tabarrok ingyenes mikro/makro videókurzusai. Élvezetes, valós példákkal — nincs cert."},
+ {n:"Principles of Microeconomics",p:"MITx (edX)",c:"ECON",k:"audit",lv:"Kezdő",d:"~14 hét",cv:3,u:"https://www.edx.org/school/mitx",note:"MIT bevezető közgazdaságtan. Audit ingyen; verifikált cert fizetős."},
+ {n:"The Economy (CORE)",p:"CORE Econ",c:"ECON",k:"open",lv:"Kezdő",d:"önálló",cv:2,u:"https://www.core-econ.org",note:"Ingyenes, modern, interaktív közgazdaságtan-tankönyv. Egyetemeken széles körben használt."},
+ {n:"Economics (Micro / Macro)",p:"Saylor Academy",c:"ECON",k:"cert",lv:"Kezdő",d:"önálló",cv:3,u:"https://www.saylor.org",note:"Ingyenes verifikálható cert + opcionális ACE-kredit. Strukturált, vizsgával záruló."},
+ {n:"IMFx — pénzügyi programok",p:"IMF (edX)",c:"ECON",k:"audit",lv:"Közép",d:"~6–8 hét",cv:3,u:"https://www.edx.org/school/imfx",note:"Az IMF makro-pénzügyi és adósság-kezelési kurzusai. Audit ingyen; intézményi márkanév."},
+
+ // ===== Marketing =====
+ {n:"HubSpot Academy",p:"HubSpot",c:"MKT",k:"cert",lv:"Kezdő–Közép",d:"~3–6h / db",cv:4,u:"https://academy.hubspot.com",note:"Ingyenes, iparban elismert certek: Inbound, Content, SEO, Email, Social, CRM. Verifikálható; 1–2 év után megújítandó."},
+ {n:"Fundamentals of Digital Marketing",p:"Google (Skillshop)",c:"MKT",k:"cert",lv:"Kezdő",d:"~40h",cv:3,u:"https://skillshop.exceedlms.com",note:"26 modul, IAB Europe akkreditált. Ingyenes PDF-cert (a régi verif. oldal nyugdíjazva). NE keverd a fizetős Coursera-programmal."},
+ {n:"Google Ads Certifications",p:"Google Skillshop",c:"MKT",k:"cert",lv:"Kezdő",d:"vizsgánként",cv:3,u:"https://skillshop.exceedlms.com",note:"Search, Display, Video, Measurement — hivatalos, ingyenes, verifikálható certek. PPC szerepekhez alap."},
+ {n:"Semrush Academy",p:"Semrush",c:"MKT",k:"cert",lv:"Kezdő–Közép",d:"önálló",cv:3,u:"https://www.semrush.com/academy",note:"Ingyenes SEO/PPC/content certek egy vezető eszköz mögött. Verifikálható, megosztható."},
+ {n:"LinkedIn Marketing Labs",p:"LinkedIn",c:"MKT",k:"cert",lv:"Kezdő",d:"~1–2h",cv:3,u:"https://training.marketing.linkedin.com",note:"Ingyenes hivatalos certek a LinkedIn hirdetésekhez. Gyors, B2B-marketinghez releváns."},
+ {n:"Meta Blueprint",p:"Meta",c:"MKT",k:"open",lv:"Kezdő",d:"100+ modul",cv:2,u:"https://www.facebook.com/business/learn",note:"A tananyag ingyenes; a hivatalos certifikációs vizsga ($99+) fizetős. A tudás jó, a papír nem ingyen."},
+
+ // ===== Munka-szimuláció =====
+ {n:"Virtual Job Simulations",p:"Forage",c:"JOB",k:"jobsim",lv:"Kezdő–Közép",d:"4–6h / db",cv:5,u:"https://www.theforage.com",note:"Cég-brandelt szimulációk: J.P. Morgan, Goldman Sachs, BCG, Deloitte, Accenture, KPMG, Citi… 100% ingyen, azonnali verifikálható cert. „Completed X virtual experience” — toborzók imádják."},
+
+ // ===== Alapok & Platformok =====
+ {n:"OpenLearn",p:"The Open University",c:"BASE",k:"cert",lv:"minden",d:"önálló",cv:3,u:"https://www.open.edu/openlearn",note:"Több száz ingyenes kurzus, sok ingyenes „Statement of Participation”-nel. Brit egyetemi háttér."},
+ {n:"edX (audit)",p:"edX / 2U",c:"BASE",k:"audit",lv:"minden",d:"változó",cv:3,u:"https://www.edx.org",note:"Harvard, MIT, Berkeley stb. kurzusai ingyen auditálhatók (videók, olvasmányok). Verifikált cert fizetős."},
+ {n:"Coursera (audit + Financial Aid)",p:"Coursera",c:"BASE",k:"audit",lv:"minden",d:"változó",cv:3,u:"https://www.coursera.org",note:"Egyetemi/vállalati kurzusok ingyen auditálhatók; a verifikált certhez igényelhető ingyenes Financial Aid (kurzusonként)."},
+ {n:"Alison",p:"Alison",c:"BASE",k:"audit",lv:"Kezdő",d:"változó",cv:2,u:"https://alison.com",note:"Ingyenes tananyag széles témakörben; a cert fizetős (de olcsó). Belépő-szintű, vegyes minőség — válogass."},
+ {n:"Khan Academy",p:"Khan Academy",c:"BASE",k:"open",lv:"minden",d:"önálló",cv:2,u:"https://www.khanacademy.org",note:"Ingyenes alapozás matek, közgazdaságtan, számítástechnika, pénzügy témákban. Nincs cert — szilárd fundamentum."},
+ {n:"Stanford Online (free)",p:"Stanford",c:"BASE",k:"audit",lv:"Közép",d:"változó",cv:3,u:"https://online.stanford.edu/free-courses",note:"Válogatott ingyenes Stanford-kurzusok (CS, AI, egészség). Audit ingyen; cert általában fizetős."},
+ {n:"Project Management Certificate",p:"Google (Coursera)",c:"BASE",k:"audit",lv:"Kezdő",d:"~6 hó",cv:4,u:"https://www.coursera.org/professional-certificates/google-project-management",note:"Keresett belépő PM-program (Agile, Scrum is). Audit ingyen; verifikált certhez Financial Aid."},
+ {n:"Agile & Scrum alapok",p:"Atlassian University",c:"BASE",k:"open",lv:"Kezdő",d:"~2–4h",cv:3,u:"https://university.atlassian.com",note:"Ingyenes Agile/Jira tréningek. Gyakorlati, csapatmunka-fókuszú — sok IT-szerephez releváns."},
+ // ===== GIS & Térképészet =====
+ {n:"QGIS Training Manual & Tutorials",p:"QGIS Project",c:"GIS",k:"open",lv:"Kezdő–Haladó",d:"~20–30h",cv:4,u:"https://docs.qgis.org/latest/en/docs/training_manual/",note:"A legnépszerűbb nyílt forráskódú térinformatikai szoftver hivatalos képzési kézikönyve. A térképszerkesztéstől a komplex térbeli elemzésekig mindent lefed."},
+ {n:"ArcGIS Academy Free MOOCs",p:"Esri",c:"GIS",k:"cert",lv:"Kezdő–Közép",d:"6 hét",cv:5,u:"https://www.esri.com/training/mooc/",note:"Az iparági piacvezető Esri ingyenes, évente többször induló tanfolyamai (pl. Going Places with Spatial Analysis). Ingyenes szoftverlicencet és verifikált tanúsítványt ad."},
+ {n:"Spatial Data Science: The New Frontier",p:"Esri",c:"GIS",k:"cert",lv:"Közép–Haladó",d:"6 hét",cv:5,u:"https://www.esri.com/en-us/esri-training/mooc/spatial-data-science",note:"Mély térbeli statisztikai és gépi tanulási képzés az ArcGIS Pro, ArcGIS Notebooks (Python) és R-integráció használatával, ingyenes tanúsítvánnyal."},
+ {n:"End-to-End Google Earth Engine",p:"Spatial Thoughts (Ujaval Gandhi)",c:"GIS",k:"open",lv:"Közép–Haladó",d:"~15–20h",cv:5,u:"https://spatialthoughts.com/courses/",note:"Magas szintű, ingyenes gyakorlati kurzus a felhőalapú Google Earth Engine (GEE) platform elsajátítására műholdas adatok és távérzékelési elemzések feldolgozásához."},
+ {n:"Introduction to PostGIS Workshop",p:"PostGIS Project / OSGeo",c:"GIS",k:"open",lv:"Közép–Haladó",d:"~10–12h",cv:4,u:"https://postgis.net/workshops/en/postgis-intro/",note:"A térbeli adatbázis-kezelés arany standardja. Részletes, lépésről lépésre haladó gyakorlati útmutató a PostgreSQL-hez készült PostGIS kiterjesztéshez."},
+ {n:"Earth Data Science Courses",p:"CU Boulder (Earth Lab)",c:"GIS",k:"open",lv:"Kezdő–Közép",d:"önálló tempó",cv:4,u:"https://www.earthdatascience.org/",note:"Teljesen nyílt, egyetemi szintű oktatóanyagok és tankönyvek a Python és R nyelvek térinformatikai és távérzékelési alkalmazásához (rasterio, geopandas, gdal)."},
+ // ===== Számítógépes látás =====
+ {n:"CS231n: Deep Learning for Computer Vision",p:"Stanford University",c:"CV",k:"open",lv:"Haladó",d:"12 hét",cv:5,u:"https://cs231n.stanford.edu/",note:"A világ legelismertebb egyetemi computer vision képzése. A CNN-ek és mélytanulási architektúrák elméletét és gyakorlatát oktatja. A videók YouTube-on ingyen elérhetők."},
+ {n:"Practical Deep Learning for Coders (CV)",p:"fast.ai",c:"CV",k:"open",lv:"Közép–Haladó",d:"~30-40h",cv:5,u:"https://course.fast.ai/",note:"Rendkívül népszerű kód-centrikus mélytanulási képzés. Kiváló modulokat tartalmaz képbesorolás (image classification) és szegmentálás témában fastai és PyTorch könyvtárakkal."},
+ {n:"Ultralytics Academy (YOLO Certification)",p:"Ultralytics",c:"CV",k:"badge",lv:"Kezdő–Közép",d:"~5-8h",cv:4,u:"https://academy.ultralytics.com/",note:"A YOLO objektumdetektáló modellek hivatalos fejlesztőjének képzése. Alapvető computer vision fogalmaktól a YOLO modellek egyedi adaton történő betanításáig és vizsgáig."},
+ {n:"Kaggle Computer Vision Course",p:"Kaggle (Google)",c:"CV",k:"cert",lv:"Közép",d:"~4h",cv:3,u:"https://www.kaggle.com/learn/computer-vision",note:"Gyors, interaktív Jupyter notebookos kurzus. A CNN-ek felépítését és a képfeldolgozás alapjait tanítja meg TensorFlow/Keras használatával, ingyenes tanúsítvánnyal."},
+ {n:"OpenCV Course - Full Tutorial with Python",p:"freeCodeCamp / OpenCV.org",c:"CV",k:"open",lv:"Kezdő–Közép",d:"~3h",cv:4,u:"https://www.youtube.com/watch?v=oXh3qzHTwu4",note:"A freeCodeCamp csatornáján közzétett, hivatalos OpenCV közreműködéssel készült átfogó videókurzus a képfeldolgozás alapjaitól a gépi tanulásig."},
+ {n:"PyImageSearch Free Crash Course",p:"PyImageSearch",c:"CV",k:"open",lv:"Kezdő",d:"17 lecke",cv:3,u:"https://www.pyimagesearch.com/free-opencv-computer-vision-deep-learning-crash-course/",note:"Népszerű, email-alapú bevezető tanfolyam a számítógépes látás, az OpenCV és a deep learning világába gyakorlatias kódpéldákkal."},
+ {n:"Roboflow Notebooks & Blog Tutorials",p:"Roboflow",c:"CV",k:"open",lv:"Kezdő–Közép",d:"önálló tempó",cv:4,u:"https://github.com/roboflow/notebooks",note:"Google Colab notebook-gyűjtemény a legújabb YOLO modellek (pl. YOLOv11/v12), a SAM (Segment Anything) és más modellek betanításához és teszteléséhez."},
+ {n:"ML for Earth Observation (ML4EO)",p:"EO College / TUM",c:"CV",k:"cert",lv:"Közép–Haladó",d:"~15-20h",cv:4,u:"https://eo-college.org/courses/ml4eo/",note:"Műholdas és távérzékelési adatok gépi tanulásos és mélytanulásos feldolgozására fókuszáló, akadémiai színvonalú ingyenes képzés tanúsítvánnyal."},
+ {n:"Convolutional Neural Networks (CNN)",p:"DeepLearning.AI (Coursera)",c:"CV",k:"audit",lv:"Közép–Haladó",d:"~4 hét",cv:5,u:"https://www.coursera.org/learn/convolutional-neural-networks",note:"Andrew Ng klasszikus képzése a deep learning specializációból. A számítógépes látás alapjait, a CNN-eket, az objektumdetektálást és az arcfelismerést tanítja meg."}
+];
+
+const COSTLABEL={cert:"Ingyen cert",badge:"Digital badge",jobsim:"Munka-szim",audit:"Audit",open:"Nyílt"};
+const COSTCLASS={cert:"t-cert",badge:"t-badge",jobsim:"t-jobsim",audit:"t-audit",open:"t-open"};
+
+let activeCat="ALL", activeCost="ALL", q="";
+
+const catChips=document.getElementById("cat-chips");
+const cats=["ALL",...Object.keys(CATLABEL)];
+cats.forEach(c=>{
+  const el=document.createElement("div");
+  el.className="chip"+(c==="ALL"?" on":"");
+  const cnt=c==="ALL"?D.length:D.filter(x=>x.c===c).length;
+  el.textContent=(c==="ALL"?"Mind":CATLABEL[c])+" · "+cnt;
+  el.onclick=()=>{activeCat=c;[...catChips.children].forEach(n=>n.classList.remove("on"));el.classList.add("on");render();};
+  catChips.appendChild(el);
+});
+const costChips=document.getElementById("cost-chips");
+const costs=["ALL","cert","badge","jobsim","audit","open"];
+costs.forEach(c=>{
+  const el=document.createElement("div");
+  el.className="chip cost"+(c==="ALL"?" on":"");
+  const cnt=c==="ALL"?D.length:D.filter(x=>x.k===c).length;
+  el.textContent=(c==="ALL"?"Mind":COSTLABEL[c])+" · "+cnt;
+  el.onclick=()=>{activeCost=c;[...costChips.children].forEach(n=>n.classList.remove("on"));el.classList.add("on");render();};
+  costChips.appendChild(el);
+});
+document.getElementById("search").addEventListener("input",e=>{q=e.target.value.toLowerCase().trim();render();});
+
+function stars(n){let s="";for(let i=0;i<5;i++)s+=i<n?"★":"<span class='off'>★</span>";return s;}
+
+function render(){
+  const grid=document.getElementById("grid");
+  grid.innerHTML="";
+  const items=D.filter(x=>{
+    if(activeCat!=="ALL"&&x.c!==activeCat)return false;
+    if(activeCost!=="ALL"&&x.k!==activeCost)return false;
+    if(q){const blob=(x.n+" "+x.p+" "+x.note+" "+CATLABEL[x.c]).toLowerCase();if(!blob.includes(q))return false;}
+    return true;
+  }).sort((a,b)=>b.cv-a.cv);
+  items.forEach(x=>{
+    const card=document.createElement("div");
+    card.className="card";
+    card.innerHTML=`
+      <div class="cat-bar" style="background:${C[x.c]}"></div>
+      <div class="c-head">
+        <div><div class="c-name">${x.n}</div><div class="c-prov">${x.p}</div></div>
+        <div class="stars" title="CV-érték: ${x.cv}/5">${stars(x.cv)}</div>
+      </div>
+      <div class="c-tags">
+        <span class="tag ${COSTCLASS[x.k]}">${COSTLABEL[x.k].toUpperCase()}</span>
+        <span class="meta">${x.lv}</span>
+        <span class="meta">${x.d}</span>
+      </div>
+      <div class="c-note">${x.note}</div>
+      <div class="c-foot">
+        <span class="c-cat" style="color:${C[x.c]}">${CATLABEL[x.c]}</span>
+        <a class="go" href="${x.u}" target="_blank" rel="noopener">Megnyitás ↗</a>
+      </div>`;
+    grid.appendChild(card);
+  });
+  document.getElementById("empty").style.display=items.length?"none":"block";
+  document.getElementById("st-shown").textContent=items.length;
+}
+document.getElementById("st-total").textContent=D.length;
+document.getElementById("st-cert").textContent=D.filter(x=>["cert","badge","jobsim"].includes(x.k)).length;
+render();
+</script>
+</body>
+</html>
