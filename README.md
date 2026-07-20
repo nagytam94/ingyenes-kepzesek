@@ -1,14 +1,18 @@
 # 🎓 Ingyenes, önéletrajzba illő képzések — dashboard
 
-Kurátorált, szűrhető gyűjtemény **215 minőségi ingyenes online képzésről** 20 kategóriában:
+Kurátorált, szűrhető gyűjtemény **228 minőségi ingyenes online képzésről** 21 kategóriában:
 AI & ML · Web & app fejlesztés · Üzlet, piac & kereskedelem · Adat & analitika ·
-Crypto/Web3 · Pénzügy & tőzsde · Gazdaság · Kreatív média & design · GIS & térképészet ·
-Számítógépes látás · Kiberbiztonság · Felhő & IT · Marketing · Programozás · Munka-szimuláció ·
-**Projektmenedzsment · Menedzsment & Vezetés · Fotózás · Grafika & Képszerkesztés**.
+Crypto/Web3 · Pénzügy & tőzsde · Gazdaság · GIS & térképészet · Számítógépes látás ·
+Kiberbiztonság · Felhő & IT · Marketing · Programozás · Munka-szimuláció · Alapok & platformok ·
+**Projektmenedzsment · Menedzsment & Vezetés · Fotózás · Grafika & Képszerkesztés ·
+Hang & Podcast · Videó & Tartalomgyártás**.
 
 Minden tétel **2026 júniusi státusz** szerint ellenőrizve (mi ingyenes, mi ad valódi/verifikálható tanúsítványt).
-A projektmenedzsment, menedzsment/vezetés, fotózás és grafika/képszerkesztés kategória **2026 júliusában**
-került hozzá, és akkor lett ellenőrizve — minden URL élő linkellenőrzésen átment.
+A hat új kategória (projektmenedzsment, menedzsment/vezetés, fotózás, grafika, hang, videó) **2026 júliusában**
+került hozzá. Ekkor futott le az első teljes linkellenőrzés is: **mind a 225 egyedi URL ellenőrizve, 0 db 404**.
+
+> A korábbi „Kreatív média & Design" kategória megszűnt: tartalma szétosztva a fotó, grafika,
+> hang és videó kategóriák közé, mert vegyes gyűjtőkategóriává vált.
 
 ## Funkciók
 - 🔍 Élő keresés (kurzus / kibocsátó / téma)
