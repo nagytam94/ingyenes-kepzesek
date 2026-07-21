@@ -42,6 +42,9 @@
   .chip.cost.on{background:var(--acc2);color:#04243a;border-color:var(--acc2)}
   .row-label{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:1px;
     margin:14px 0 2px;font-weight:700}
+  .shint{font-size:12px;color:var(--dim);min-height:16px;margin:6px 2px 0;line-height:1.5}
+  .shint b{color:var(--mut);font-weight:600}
+  .shint .approx{color:var(--gold)}
 
   .legend{max-width:1280px;margin:6px auto 0;padding:0 28px;display:flex;gap:16px;flex-wrap:wrap;
     color:var(--mut);font-size:12.5px}
@@ -110,7 +113,8 @@
 </header>
 
 <div class="controls">
-  <input class="search" id="search" placeholder="🔍 Keress kurzusra, kibocsátóra, témára… (pl. python, DaVinci, Canva, generative AI, Harvard)">
+  <input class="search" id="search" placeholder="🔍 Keress magyarul vagy angolul, ékezet nélkül is (pl. konyveles, halozat, gepi tanulas, security)">
+  <div class="shint" id="shint"></div>
   <div class="row-label">Téma</div>
   <div class="chips" id="cat-chips"></div>
   <div class="row-label">Tanúsítvány-típus</div>
@@ -601,7 +605,171 @@ const D=[
 const COSTLABEL={cert:"Ingyen cert",badge:"Digital badge",jobsim:"Munka-szim",audit:"Audit",open:"Nyílt"};
 const COSTCLASS={cert:"t-cert",badge:"t-badge",jobsim:"t-jobsim",audit:"t-audit",open:"t-open"};
 
-let activeCat="ALL", activeCost="ALL", q="";
+/* ═══════════ KERESŐ: ékezet-független · magyar+angol kulcsszavak · hibatűrő ═══════════ */
+
+// Ékezet-hajtogatás: "Könyvelés" -> "konyveles". A lekérdezésre ÉS az adatra is fut,
+// így mindegy, hogy a felhasználó ír-e ékezetet.
+const fold = s => (s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+
+// Fogalomcsoportok: bármelyik tagra keresve a csoport TÖBBI tagja is találatnak számít.
+// Így a magyar keresés megtalálja az angol nyelvű kurzust és fordítva.
+const SYN=[
+ ["konyveles","szamvitel","accounting","bookkeeping","fokonyv","merleg","kontrolling","controlling","penzugyi kimutatas"],
+ ["penzugy","finance","financial","tozsde","stock","befektetes","investment","toke","capital"],
+ ["gazdasag","kozgazdasagtan","economics","economy","makro","mikro","macroeconomics","microeconomics"],
+ ["mutato","kpi","metrika","metric","metrics","riport","report","dashboard","bi","business intelligence","teljesitmenymeres","okr"],
+ ["adat","data","adatelemzes","analytics","analitika","adattudomany","data science","statisztika","statistics"],
+ ["adatbazis","database","sql","lekerdezes","query","nosql"],
+ ["halozat","halozatok","network","networking","tcp","ip","router","switch","dns","protokoll","protocol"],
+ ["biztonsag","security","kiberbiztonsag","cybersecurity","hacking","hacker","tuzfal","firewall","titkositas","encryption","penetration"],
+ ["linux","unix","parancssor","command line","terminal","shell","bash","rendszergazda","sysadmin","szerver","server"],
+ ["kontener","container","docker","kubernetes","k8s","konteneres","orchestration","mikroszolgaltatas","microservices"],
+ ["devops","automatizalas","automation","ansible","infrastruktura","infrastructure","iac","sre"],
+ ["cicd","ci/cd","pipeline","jenkins","folyamatos integracio","continuous integration","deployment","build"],
+ ["monitoring","megfigyeles","observability","naplo","naplozas","log","logging","riasztas","alert","prometheus","grafana"],
+ ["verziokezeles","git","github","gitlab","version control","repo","repository"],
+ ["felho","cloud","aws","azure","gcp","amazon web services","google cloud","virtualizacio"],
+ ["programozas","programming","coding","kod","code","fejlesztes","development","fejleszto","developer","szoftver","software"],
+ ["web","weblap","website","honlap","frontend","backend","html","css","javascript","react"],
+ ["mobil","mobile","android","ios","app","alkalmazas","application"],
+ ["mesterseges intelligencia","ai","gepi tanulas","machine learning","ml","neuralis","neural","deep learning","llm","generative"],
+ ["kepfeldolgozas","computer vision","szamitogepes latas","kepfelismeres","image recognition"],
+ ["marketing","hirdetes","advertising","reklam","kampany","campaign","seo","tartalom","content","brand","markaepites"],
+ ["ertekesites","sales","ugyfel","customer","crm","ugyfelkapcsolat","partner","ugyfelszolgalat","client"],
+ ["webshop","ecommerce","e-kereskedelem","online bolt","shop","kereskedelm","commerce","retail"],
+ ["projekt","project","projektmenedzsment","project management","scrum","agile","agilis","kanban","prince2","pmi"],
+ ["vezetes","leadership","management","menedzsment","vezeto","manager","csapat","team","szervezet","organization"],
+ ["hr","emberi eroforras","human resource","toborzas","recruiting","hiring","interju","interview","munkatars","employee"],
+ ["logisztika","logistics","ellatasi lanc","supply chain","szallitmanyozas","raktar","warehouse","keszlet","inventory","beszerzes","procurement"],
+ ["erp","vallalatiranyitas","vallalatiranyitasi","enterprise resource planning","sap","odoo","erpnext","dynamics","vallalati"],
+ ["nonprofit","civil","ngo","alapitvany","adomany","adomanygyujtes","fundraising","charity","humanitarian","onkentes","volunteer"],
+ ["esemeny","event","rendezveny","rendezvenyszervezes","konferencia","conference","meeting"],
+ ["jog","law","legal","szerzodes","contract","megfeleles","compliance"],
+ ["kommunikacio","communication","targyalas","negotiation","prezentacio","presentation","iras","writing"],
+ ["design","tervezes","grafika","graphic","ux","ui","vizualis","visual","kreativ","creative"],
+ ["foto","fotozas","photo","photography","kep","image","kamera","camera"],
+ ["video","videozas","filmezes","film","vago","editing","premiere","davinci"],
+ ["hang","audio","podcast","zene","music","sound","felvetel","recording"],
+ ["crypto","kripto","blockchain","web3","bitcoin","ethereum","defi"],
+ ["terkep","gis","mapping","terinformatika","geospatial","qgis"],
+ ["tesztel","teszteles","testing","qa","minoseg","quality"],
+ ["vallalkozas","entrepreneurship","startup","uzleti terv","business plan","innovacio","innovation"],
+ // tanulási/metaadat-fogalmak
+ ["ingyenes","free","dijmentes","no cost"],
+ ["tanusitvany","certificate","certification","cert","bizonyitvany","oklevel","diploma","badge","jelveny"],
+ ["kurzus","tanfolyam","course","kepzes","training","oktatas","learning","tananyag","program"],
+ ["kezdo","beginner","alapok","basics","introduction","bevezetes","intro","entry"],
+ ["halado","advanced","expert","szakerto","melyebb"],
+ ["gyakorlat","gyakorlati","hands-on","lab","labor","practice","projekt-alapu","interaktiv","interactive"],
+ ["egyetem","university","college","akademia","academy","iskola","school"],
+];
+
+// szó → csoportindexek (a többszavas kifejezések egyes szavai is indexelve)
+const SYNIDX=(()=>{
+  const m=new Map();
+  const put=(k,i)=>{ if(!m.has(k)) m.set(k,new Set()); m.get(k).add(i); };
+  SYN.forEach((g,i)=>g.forEach(term=>{
+    const f=fold(term); put(f,i);
+    if(f.includes(" ")) f.split(" ").forEach(w=>{ if(w.length>2) put(w,i); });
+  }));
+  return m;
+})();
+const SYNF=SYN.map(g=>g.map(fold));
+
+// Korlátozott Damerau-Levenshtein: csak azt dönti el, belefér-e `max` hibába.
+// A szomszédos betűcsere (docekr → docker) 1 hibának számít — ez a leggyakoribb elgépelés.
+function withinEd(a,b,max){
+  const la=a.length, lb=b.length;
+  if(Math.abs(la-lb)>max) return false;
+  if(a===b) return true;
+  let prev2=null, prev=new Array(lb+1);
+  for(let j=0;j<=lb;j++) prev[j]=j;
+  for(let i=1;i<=la;i++){
+    const cur=new Array(lb+1);
+    cur[0]=i;
+    let best=i;
+    const lo=Math.max(1,i-max), hi=Math.min(lb,i+max);
+    for(let j=1;j<=lb;j++){
+      if(j<lo||j>hi){ cur[j]=max+1; continue; }
+      const cost=a.charCodeAt(i-1)===b.charCodeAt(j-1)?0:1;
+      let v=prev[j-1]+cost;
+      if(prev[j]+1<v) v=prev[j]+1;
+      if(cur[j-1]+1<v) v=cur[j-1]+1;
+      if(i>1&&j>1&&prev2&&a.charCodeAt(i-1)===b.charCodeAt(j-2)&&a.charCodeAt(i-2)===b.charCodeAt(j-1)){
+        const tr=prev2[j-2]+1;      // betűcsere
+        if(tr<v) v=tr;
+      }
+      cur[j]=v;
+      if(v<best) best=v;
+    }
+    if(best>max) return false;      // korai kilépés: ebben a sorban már mindenhol túl nagy a távolság
+    prev2=prev; prev=cur;
+  }
+  return prev[lb]<=max;
+}
+
+// HIBAHATÁR: rövid szóra nincs tűrés (túl sok hamis találatot adna), utána 1, hosszúnál 2.
+const maxDist = t => t.length<=3 ? 0 : t.length<=6 ? 1 : 2;
+
+// Elemenkénti keresési index — egyszer épül fel, utána cache-elt.
+const toks_=s=>new Set(s.split(/[^a-z0-9+#]+/).filter(t=>t.length>1));
+function idx(x){
+  if(x._b) return;
+  x._n = fold(x.n+" "+x.p);                     // név + kibocsátó — ez a legerősebb mező
+  x._c = fold(CATLABEL[x.c]);                   // kategória
+  x._b = fold([x.n,x.p,x.note,CATLABEL[x.c],x.lv,x.d,COSTLABEL[x.k],x.u].join(" "));
+  x._t = [...toks_(x._b)];
+  x._ts = new Set(x._t);
+  x._ns = toks_(x._n);
+  x._cs = toks_(x._c);
+}
+
+// Rövid kifejezésnél (≤3 betű) SZÓHATÁROS egyezés kell — különben az "ai" a "train"-re,
+// az "ip" a "principles"-re is illeszkedne, és minden keresés fél listát adna vissza.
+const inField=(t,str,set)=> (t.length<=3 && t.indexOf(" ")<0) ? set.has(t) : str.includes(t);
+
+// Mezősúly: névben találni többet ér, mint a leírás mélyén. 0 = nincs találat.
+// A kategória (16) szándékosan erősebb a szinonimás névtalálatnál (20*0.7=14): ha valaki
+// „hálózat"-ot keres, a Hálózatok kategória előzze meg a *neurális* hálózatot a névben.
+function weight(x,t){
+  if(inField(t,x._n,x._ns)) return 20;
+  if(inField(t,x._c,x._cs)) return 16;
+  if(inField(t,x._b,x._ts)) return 8;
+  return 0;
+}
+
+// Egy elem pontszáma a lekérdezés-tokenekre. null = kiesik (MINDEN tokennek találnia kell).
+// `fuzzy=false` a szigorú menet: az elgépelés-tűrés csak MÁSODIK körben kapcsol be, ha
+// pontos találat egyáltalán nincs — így a jól begépelt keresést nem hígítják a közelítők.
+function score(x,toks,fuzzy){
+  idx(x);
+  let s=0;
+  for(const t of toks){
+    const w=weight(x,t);
+    if(w){ s+=w; continue; }                                     // pontos egyezés, mezősúllyal
+    const groups=SYNIDX.get(t);
+    let best=0;
+    if(groups) for(const gi of groups) for(const term of SYNF[gi]){
+      if(term===t) continue;
+      const w2=weight(x,term);
+      if(w2>best) best=w2;
+    }
+    if(best){ s+=Math.round(best*0.7); continue; }                // fogalmi (HU↔EN) egyezés
+    if(!fuzzy) return null;
+    const md=maxDist(t);
+    if(md){                                                       // elgépelés-tűrés, mezősúllyal
+      if([...x._ns].some(bt=>withinEd(t,bt,md))){ s+=5; continue; }
+      if(x._t.some(bt=>withinEd(t,bt,md))){ s+=2; continue; }
+    }
+    return null;
+  }
+  if(x._n.startsWith(toks[0])) s+=5;                             // névkezdet előre
+  return {s};
+}
+
+const qTokens = raw => fold(raw).split(/[^a-z0-9+#]+/).filter(Boolean);
+
+let activeCat="ALL", activeCost="ALL", q="", qtoks=[];
 
 const catChips=document.getElementById("cat-chips");
 const cats=["ALL",...Object.keys(CATLABEL)];
@@ -623,19 +791,33 @@ costs.forEach(c=>{
   el.onclick=()=>{activeCost=c;[...costChips.children].forEach(n=>n.classList.remove("on"));el.classList.add("on");render();};
   costChips.appendChild(el);
 });
-document.getElementById("search").addEventListener("input",e=>{q=e.target.value.toLowerCase().trim();render();});
+document.getElementById("search").addEventListener("input",e=>{
+  q=e.target.value.trim(); qtoks=qTokens(q); render();
+});
 
 function stars(n){let s="";for(let i=0;i<5;i++)s+=i<n?"★":"<span class='off'>★</span>";return s;}
 
 function render(){
   const grid=document.getElementById("grid");
   grid.innerHTML="";
-  const items=D.filter(x=>{
-    if(activeCat!=="ALL"&&x.c!==activeCat)return false;
-    if(activeCost!=="ALL"&&x.k!==activeCost)return false;
-    if(q){const blob=(x.n+" "+x.p+" "+x.note+" "+CATLABEL[x.c]).toLowerCase();if(!blob.includes(q))return false;}
-    return true;
-  }).sort((a,b)=>b.cv-a.cv);
+  const base=D.filter(x=>
+    (activeCat==="ALL"||x.c===activeCat) && (activeCost==="ALL"||x.k===activeCost));
+
+  let items, approx=false;
+  if(!qtoks.length){
+    items=base.slice().sort((a,b)=>b.cv-a.cv);                   // keresés nélkül CV-sorrend
+  }else{
+    const run=fuzzy=>base.filter(x=>{const r=score(x,qtoks,fuzzy); if(!r)return false; x._s=r.s; return true;});
+    items=run(false);                                            // 1. menet: pontos + fogalmi
+    if(!items.length){ items=run(true); approx=items.length>0; } // 2. menet: elgépelés-tűréssel
+    items.sort((a,b)=>(b._s-a._s)||(b.cv-a.cv));                 // relevancia, azon belül CV-érték
+  }
+
+  const hint=document.getElementById("shint");
+  if(!qtoks.length) hint.innerHTML="";
+  else if(!items.length) hint.innerHTML="Nincs találat — próbáld más szóval, vagy angolul.";
+  else if(approx) hint.innerHTML=`<span class="approx">Nincs pontos találat — <b>${items.length}</b> közelítő eredmény elgépelés-tűréssel</span>`;
+  else hint.innerHTML=`<b>${items.length}</b> találat · ékezet nélkül és angolul is keres`;
   items.forEach(x=>{
     const card=document.createElement("div");
     card.className="card";
